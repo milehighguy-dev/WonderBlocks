@@ -2,6 +2,15 @@
 
 **Audience:** Users.
 
+## 1.0.12
+
+- Interior stairs show a basic stair preview at the pointer; click to place, with optional dragging and keyboard rotation.
+- Interior stair drawing respects room bounds and stops at the upper floor.
+- Platform placement reuses its preview and reduces surface-picking work over large trees.
+- Selection, floor peeks, searches and editor handles avoid unnecessary scene, material and shadow rebuilds.
+- Moving groups retains unrelated objects; room, platform and highway selection reuses existing models.
+- Fixed saved export profiles overriding an explicit output-format change.
+
 ## 1.0.1
 
 - Scene collision helpers attach to their owning objects and respect the engine's attachment limits.

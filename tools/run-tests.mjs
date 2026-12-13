@@ -59,6 +59,8 @@ try{
   await node(['tests/integration/scene-edit-regressions.mjs'],120000);
   await node(['tests/integration/scene-deletion.mjs'],120000);
   await node(['tests/integration/history-performance.mjs'],120000);
+  await node(['tests/integration/redraw-performance.mjs'],120000);
+  await node(['tests/integration/platform-placement-performance.mjs'],120000);
   await node(['tests/integration/flora-vines.mjs'],120000);
   await node(['tests/integration/project-files.mjs'],120000);
   await node(['tests/integration/recent-projects.mjs'],120000);
@@ -73,6 +75,7 @@ try{
   await node(['tests/integration/scene-loading.mjs'],180000);
   await node(['tests/integration/scale-controls.mjs'],120000);
   await node(['tests/integration/floor-openings.mjs'],120000);
+  await node(['tests/integration/interior-stair-placement.mjs'],120000);
   await integrations(false);
  }
  if(['native','release'].includes(mode))await integrations(true);

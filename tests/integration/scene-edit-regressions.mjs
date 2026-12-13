@@ -34,9 +34,9 @@ try{
  await page.screenshot({path:path.join(artifacts,'entrance-subtitle.png')});await done.click();
  const finished=await save();assert.equal(finished.parts.find(p=>p.id===tower.id).entrances.length,1);assert.equal(finished.parts.find(p=>p.id===approach.id).route.links.end.partId,tower.id);
  await page.getByRole('button',{name:'Entrance approach',exact:true}).click();await page.locator('#selection-action').click();assert.equal(await subtitle.count(),0,'subtitle clears when there is no pending entrance');await page.locator('[data-context-action=cancel]').click();
- const cylinder=makePart('round',{name:'Cylinder support',scale:[8,6,8]});await load([cylinder],'Platform placement');
+ const cylinder=makePart('round',{name:'Cylinder support',scale:[8,6,8]});
  await page.evaluate(async()=>{const T=await import('/vendor/three.module.js'),before=T.Mesh.prototype.onBeforeRender;T.Mesh.prototype.onBeforeRender=function(renderer,scene,camera,...rest){if(renderer.domElement.parentElement?.id==='viewport')window.placementCamera=camera;return before.call(this,renderer,scene,camera,...rest);};});
- await page.mouse.move(5,5);await page.waitForFunction(()=>window.placementCamera);
+ await load([cylinder],'Platform placement');await page.waitForFunction(()=>window.placementCamera);
  const screen=point=>page.evaluate(async point=>{const T=await import('/vendor/three.module.js'),p=new T.Vector3(...point).project(placementCamera),r=document.querySelector('#viewport>canvas').getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};},point);
  await page.locator('#search').fill('Platform');await page.getByRole('button',{name:'Place Platform',exact:true}).click();const top=await screen([0,6,0]);await page.mouse.click(top.x,top.y);
  const platform=page.getByRole('dialog',{name:'Platform builder'});await platform.waitFor({state:'visible'});assert.ok(Math.abs(Number(await platform.locator('[data-y]').inputValue())-6.35)<1e-6,'deck underside sits on the cylinder top');

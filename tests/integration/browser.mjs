@@ -32,6 +32,9 @@ try{
   await page.evaluate(async()=>{const T=await import('/vendor/three.module.js'),original=T.Mesh.prototype.onBeforeRender;window.restoreFogRender=()=>{T.Mesh.prototype.onBeforeRender=original;};T.Mesh.prototype.onBeforeRender=function(renderer,scene,...args){if(renderer.domElement.parentElement?.id==='viewport')window.renderedFog=scene.fog?{near:scene.fog.near,far:scene.fog.far}:null;return original.call(this,renderer,scene,...args);};});
   try{
    const view=page.locator('.viewport-view-options'),slider=view.getByRole('slider',{name:'Fog',exact:true});await view.locator('summary').first().click();assert.equal(await slider.inputValue(),'50');
+   // Opening UI alone no longer redraws the scene. Capture the baseline after
+   // real fog input, returning to the original value before the assertions.
+   await slider.press('ArrowRight');await slider.press('ArrowLeft');
    await page.waitForFunction(()=>window.renderedFog?.far>0);const baseline=await page.evaluate(()=>window.renderedFog);
    await slider.press('End');await page.waitForFunction(near=>Math.abs(window.renderedFog.near-near/2)<1e-6,baseline.near);assert.equal(await page.locator('#fog-value').textContent(),'100%');
    await page.locator('#viewport').screenshot({path:path.join(artifacts,'view-fog.png')});

@@ -1,4 +1,4 @@
-import {interiorWalls} from './interior.js';
+import {interiorWalls,validateInterior} from './interior.js';
 import * as T from '../../vendor/three.module.js';
 import {partMatrix} from './entrances.js';
 import {levelsOf,stairConnection,roofLevel} from './interior-storeys.js';
@@ -12,6 +12,24 @@ export function interiorRouteSeed(part,fromId,point,existing){
 export function interiorRouteStair(part,fromId,routePart,id=crypto.randomUUID()){
  const levels=levelsOf(part.interior),index=levels.findIndex(l=>l.id===fromId),from=levels[index],to=levels[index+1]||roofLevel(part.interior);if(!from||!to)throw Error('Choose a floor with another floor above it.');const local=new T.Vector3(...routePart.position).applyMatrix4(partMatrix(part).invert());validateRoute(routePart.route);
  return {id,from:from.id,to:to.id,x:local.x,z:local.z,width:routePart.route.width,run:routePart.route.segments[0].run,direction:'south',...(part.interior.stairs?.find(s=>s.id===id)?.roofGuards===false?{roofGuards:false}:{}),...(part.interior.stairs?.find(s=>s.id===id)?.opening?{opening:structuredClone(part.interior.stairs.find(s=>s.id===id).opening)}:{}),angle:routePart.rotation[1]-part.rotation[1],route:structuredClone(routePart.route)};
+}
+// Validate the draft during placement, not only after the user presses Done.
+export function validateInteriorRoute(part,fromId,routePart,id='stair-preview'){
+ const plan=structuredClone(part.interior),stair=interiorRouteStair(part,fromId,routePart,id);
+ const connection=stairConnection(plan,stair);if(routeLayout(stair.route).some(l=>[l.start[1],l.end[1]].some(y=>y<-.00001||y>connection.rise+.00001)))throw Error('Keep these stairs between the connected floors. Add a landing or turn before continuing.');
+ plan.stairs=(plan.stairs||[]).filter(s=>s.id!==id).concat(stair);validateInterior(plan);
+}
+// A drawing stroke may jump right over the narrow floor-snap band. Stop the
+// growing flight at that floor, retaining its slope and curved-path shape.
+export function constrainInteriorRouteBuild(part,fromId,routePart,index){
+ const route=structuredClone(routePart.route),levels=levelsOf(part.interior),fromIndex=levels.findIndex(l=>l.id===fromId),from=levels[fromIndex],to=levels[fromIndex+1]||roofLevel(part.interior);
+ if(!from||!to)return route;
+ const segment=route.segments[index],entry=routeLayout(route)[index],floor=to.elevation+(part.interior.shell?part.interior.slab:0),matrix=partMatrix(part).invert().multiply(partMatrix(routePart)),start=new T.Vector3(...entry.start).applyMatrix4(matrix),end=new T.Vector3(...entry.end).applyMatrix4(matrix);
+ if(segment.kind==='landing'||segment.rise<=0||start.y>=floor-1e-6||end.y<floor-1e-6)return route;
+ const fraction=(floor-start.y)/(end.y-start.y);segment.run*=fraction;segment.rise*=fraction;
+ if(segment.curveAngle!==undefined)segment.curveAngle*=fraction;
+ if(segment.kind==='stairs'){segment.steps=Math.max(1,Math.ceil(segment.steps*fraction));segment.treadDepth=segment.run/segment.steps;}
+ validateRoute(route);return route;
 }
 // The floor is a mathematical target: it stays available while its mesh is ghosted or cut.
 export function snapInteriorRouteFloor(part,fromId,routePart,index,values,{tolerance=.35}={}){

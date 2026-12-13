@@ -70,13 +70,16 @@ export function createSWBF2ExportUI({snapshot,selection=()=>[],previewRoots,down
   const next={profiles:{...(fullSnapshot.swbf2Exports?.profiles??{}),[profileKey]:{id:profile.id,values,...(sessionFolders.get(profile.id)?.id?{folderId:sessionFolders.get(profile.id).id}:profile.folderId?{folderId:profile.folderId}:{})}},active:profileKey};
   try{fullSnapshot.swbf2Exports=validateExportProfiles(next);profile=fullSnapshot.swbf2Exports.profiles[profileKey];saveProfiles?.(structuredClone(fullSnapshot.swbf2Exports));return true;}catch{return false;}
  }
- async function loadProfile({reuseFolder=false}={}){
+ async function loadProfile({reuseFolder=false,output=null}={}){
   const priorFolder=worldFolder,priorDestination=input('destination').value,priorWorld=input('target-world').value;
   previewBusy=true;
   const version=++profileVersion;profileKey=exportProfileKey(fullSnapshot,input('scope').value==='selection'?selectedIds:null,input('output').value);profile=fullSnapshot.swbf2Exports?.profiles[profileKey]??{id:crypto.randomUUID(),values:{}};
   let defaultName=fullSnapshot.name;try{defaultName=scoped().name;}catch{}
   const defaults={'export-name':defaultName,'destination':reuseFolder?priorDestination:'zip','class-label':'prop','unique-names':false,sections:'6',textures:'512','low-detail':true,collision:true,'collision-helpers':true,shadows:true,'ai-navigation':true,'merge-navigation':false,'scene-update':'placements','cleanup-navigation':'keep','target-world':''};
   for(const [field,value] of Object.entries({...defaults,...profile.values})){const el=input(field);if(el.type==='checkbox')el.checked=value;else if(field!=='target-world')el.value=String(value);}
+  // An explicit format choice wins over a saved profile while a previous
+  // preview is still busy and cannot commit its settings yet.
+  if(output!==null)input('output').value=output;
   helpersTouched=Object.hasOwn(profile.values,'collision-helpers');classTouched=Object.hasOwn(profile.values,'class-label');input('allow-overwrite').checked=false;dialog.querySelector('[data-overwrite-conflicts]').hidden=true;dialog.querySelector('[data-open-output]').hidden=true;dialog.querySelector('[data-export-notes]').hidden=true;
   worldFolder=null;knownLayerPath=null;targetWorlds=[];input('target-world').replaceChildren();setMergeWorlds([]);folderError='';mergeError='';syncControls();
   if(profile.folderId||sessionFolders.has(profile.id)||reuseFolder&&priorFolder){mergeReading=true;syncControls();try{const handle=profile.folderId?await restoreLocalWorldFolder(profile.folderId):sessionFolders.get(profile.id)??priorFolder;if(version!==profileVersion)return;await useFolder(handle,profile.values['target-world']||profile.values['merge-world']||priorWorld,false);}catch{if(version===profileVersion)folderError='Choose the remembered world folder again.';}finally{if(version===profileVersion)mergeReading=false;}}
@@ -214,7 +217,7 @@ export function createSWBF2ExportUI({snapshot,selection=()=>[],previewRoots,down
   finally{if(version===previewVersion){previewBusy=false;syncControls();}}
  }
  input('scope').onchange=()=>{rememberProfile();classTouched=false;if(input('scope').value==='selection'&&input('output').value==='scene')input('output').value='object';loadProfile({reuseFolder:true});};
- input('output').onchange=()=>{rememberProfile();loadProfile({reuseFolder:true});};
+ input('output').onchange=()=>{const output=input('output').value;rememberProfile();loadProfile({reuseFolder:true,output});};
  input('scene-update').onchange=()=>{syncControls();refreshContents();};
  input('cleanup-navigation').onchange=refreshContents;
  input('destination').onchange=()=>{if(direct()&&worldFolder&&mergeWorlds.length){input('merge-navigation').checked=true;const world=mergeSource()?.worldName;if(targetWorlds.some(w=>w.worldName===world))input('target-world').value=world;}if(!direct()&&!mergeSource()&&mergeWorlds.length)input('merge-world').value=mergeWorlds[0].id;syncTargetPlanning();syncControls();refreshContents();};
