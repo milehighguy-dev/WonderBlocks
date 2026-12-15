@@ -1,3 +1,4 @@
+import {textureAxes,surfaceSettings,hasSurfacePatch,validTextureAxes} from '../materials/texture-scale.js';
 import * as T from '../../vendor/three.module.js';
 import {SURFACES,applySurface} from '../materials/surfaces.js';
 
@@ -7,21 +8,21 @@ export function readPlatformFinish(part,key){
  const f=part.platform.componentFinishes?.[key],nativeCircle=part.platform.sections.length===1&&part.platform.sections[0].kind==='circle';
  const color=key==='railings'&&!['bespin','kotor-kashyyyk'].includes(part.platform.railing)?'#85734f':key==='base'&&!nativeCircle&&part.platform.style?.startsWith('kashyyyk-')&&part.color==='#ffffff'?'#a78652':part.color;
  const surface=key==='railings'&&!['bespin','kotor-kashyyyk'].includes(part.platform.railing)?{preset:'plain',scale:1}:key==='base'&&!nativeCircle&&part.platform.style?.startsWith('kashyyyk-')&&(!part.surface||part.surface.preset==='plain')?{preset:'forest-timber',scale:1}:part.surface;
- return {color:f?.color??color,preset:f?.surface?.preset??surface?.preset??'plain',scale:f?.surface?.scale??surface?.scale??1};
+ return {color:f?.color??color,preset:f?.surface?.preset??surface?.preset??'plain',scale:f?.surface?.scale??surface?.scale??1,...textureAxes(f?.surface??surface)};
 }
 export function editPlatformFinish(part,key,patch){
  for(const target of key==='all'?Object.keys(PLATFORM_MATERIAL_PARTS):[key]){
   const current=readPlatformFinish(part,target),next={...part.platform.componentFinishes?.[target]};
   if(patch.color!==undefined)next.color=patch.color;
   // A tint alone preserves imported textures and their authored UVs.
-  if(patch.preset!==undefined||patch.scale!==undefined)next.surface={preset:patch.preset??current.preset,scale:patch.scale??current.scale};
+  if(hasSurfacePatch(patch))next.surface=surfaceSettings({...current,...patch});
   part.platform.componentFinishes??={};part.platform.componentFinishes[target]=next;
  }return true;
 }
 export function validatePlatformFinishes(platform){
  const values=platform.componentFinishes;if(values===undefined)return;
  if(!values||typeof values!=='object'||Array.isArray(values))throw Error('Invalid platform finishes.');
- for(const [key,f] of Object.entries(values))if(!Object.hasOwn(PLATFORM_MATERIAL_PARTS,key)||!f||typeof f!=='object'||Array.isArray(f)||f.color!==undefined&&!/^#[0-9a-f]{6}$/i.test(f.color)||f.surface!==undefined&&(!SURFACES.some(s=>s.id===f.surface?.preset)||!Number.isFinite(f.surface?.scale)||f.surface.scale<.1||f.surface.scale>8))throw Error('Invalid platform finish.');
+ for(const [key,f] of Object.entries(values))if(!Object.hasOwn(PLATFORM_MATERIAL_PARTS,key)||!f||typeof f!=='object'||Array.isArray(f)||f.color!==undefined&&!/^#[0-9a-f]{6}$/i.test(f.color)||f.surface!==undefined&&(!SURFACES.some(s=>s.id===f.surface?.preset)||!Number.isFinite(f.surface?.scale)||f.surface.scale<.1||f.surface.scale>8||!validTextureAxes(f.surface)))throw Error('Invalid platform finish.');
 }
 
 export function applyPlatformFinishes(group,part){

@@ -70,6 +70,7 @@ try{
   await node(['tests/integration/worker-startup.mjs'],120000);
   await node(['tests/integration/group-scale.mjs'],120000);
   await node(['tests/integration/texture-palette.mjs'],120000);
+  await node(['tests/integration/texture-scale.mjs'],120000);
   await node(['tests/integration/texture-folders.mjs'],120000);
   await node(['tests/integration/export-responsive.mjs'],360000);
   await node(['tests/integration/scene-loading.mjs'],180000);

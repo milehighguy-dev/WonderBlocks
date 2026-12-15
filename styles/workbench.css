@@ -299,3 +299,5 @@ dialog:not(.interior-workshop) {background:var(--ui-panel);color:var(--ui-text);
 }
 
 body.material-mode #inspector-group {display:none!important}
+
+#parts .part-card:has(.part-placement-hint){height:132px}#parts .part-placement-hint{font-size:10px;line-height:1.2;color:var(--ui-muted,#9eb4be)}

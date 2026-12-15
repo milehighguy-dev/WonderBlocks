@@ -1,3 +1,4 @@
+import {surfaceSettings} from '../materials/texture-scale.js';
 import {profileBuildingBase} from './wall-base-profile.js';
 import {buildingContours,offsetContour} from './building-contours.js';
 import * as T from '../../vendor/three.module.js';
@@ -57,5 +58,5 @@ export function buildBuildingStyle(group,part){
    }
   }
  }
- for(const {mat,finish:f} of materials.values())applySurface(group,mat,{...part,surface:{preset:f.preset,scale:f.scale}});
+ for(const {mat,finish:f} of materials.values())applySurface(group,mat,{...part,surface:surfaceSettings(f)});
 }

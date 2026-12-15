@@ -1,3 +1,4 @@
+import {surfaceSettings} from '../materials/texture-scale.js';
 import {DEFAULT_DOOR_WIDTH,DEFAULT_DOOR_HEIGHT} from './interior-defaults.js';
 import {applySurface} from '../materials/surfaces.js';
 import {wallPoint} from './polygon-plan.js';
@@ -30,7 +31,7 @@ export function buildEntrances(group,p){if(!p.entrances?.length)return;group.upd
   if(e.interiorId){
    const slab=plan?.slab||.2,finish=plan?.finishes.floor,material=new T.MeshStandardMaterial({color:finish?.color||'#d9d4bd',roughness:.8}),geometry=new T.BoxGeometry(w,slab,depth);geometry.translate(0,-slab/2,-depth/2);
    // Project UVs in the same room frame before baking into the host, so tiles meet.
-   geometry.applyMatrix4(roomFrame.clone().invert().multiply(frame));const threshold=new T.Mesh(geometry,material),temporary=new T.Group();temporary.add(threshold);if(finish)applySurface(temporary,material,{scale:[1,1,1],surface:{preset:finish.preset,scale:finish.scale}});threshold.geometry.applyMatrix4(host.clone().invert().multiply(roomFrame));threshold.userData.connectedInteriorId=e.interiorId;threshold.userData.entranceId=e.id;group.add(threshold);
+   geometry.applyMatrix4(roomFrame.clone().invert().multiply(frame));const threshold=new T.Mesh(geometry,material),temporary=new T.Group();temporary.add(threshold);if(finish)applySurface(temporary,material,{scale:[1,1,1],surface:surfaceSettings(finish)});threshold.geometry.applyMatrix4(host.clone().invert().multiply(roomFrame));threshold.userData.connectedInteriorId=e.interiorId;threshold.userData.entranceId=e.id;group.add(threshold);
    // The cut removes the room's original reveal caps too. Line the complete
    // throat through the inner wall face, with normals facing the opening.
    const back=-(depth+(plan?.thickness||.2)/2),a=-w/2,b=w/2,vertices=[];
@@ -39,7 +40,7 @@ export function buildEntrances(group,p){if(!p.entrances?.length)return;group.upd
    quad([b,0,0],[b,h,0],[b,h,back],[b,0,back],[-1,0,0]);
    quad([a,h,0],[a,h,back],[b,h,back],[b,h,0],[0,-1,0]);
    const liningGeometry=new T.BufferGeometry();liningGeometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));liningGeometry.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(vertices.length/3*2),2));liningGeometry.computeVertexNormals();liningGeometry.applyMatrix4(roomFrame.clone().invert().multiply(frame));
-   const wallFinish=plan?.finishes.wall,wallMaterial=new T.MeshStandardMaterial({color:wallFinish?.color||'#d9d4bd',roughness:.8}),lining=new T.Mesh(liningGeometry,wallMaterial),liningGroup=new T.Group();liningGroup.add(lining);if(wallFinish)applySurface(liningGroup,wallMaterial,{scale:[1,1,1],surface:{preset:wallFinish.preset,scale:wallFinish.scale}});liningGeometry.applyMatrix4(host.clone().invert().multiply(roomFrame));lining.userData.connectedInteriorId=e.interiorId;lining.userData.entranceId=e.id;lining.castShadow=lining.receiveShadow=true;group.add(lining);continue;
+   const wallFinish=plan?.finishes.wall,wallMaterial=new T.MeshStandardMaterial({color:wallFinish?.color||'#d9d4bd',roughness:.8}),lining=new T.Mesh(liningGeometry,wallMaterial),liningGroup=new T.Group();liningGroup.add(lining);if(wallFinish)applySurface(liningGroup,wallMaterial,{scale:[1,1,1],surface:surfaceSettings(wallFinish)});liningGeometry.applyMatrix4(host.clone().invert().multiply(roomFrame));lining.userData.connectedInteriorId=e.interiorId;lining.userData.entranceId=e.id;lining.castShadow=lining.receiveShadow=true;group.add(lining);continue;
   }
   const material=new T.MeshStandardMaterial({color:'#d9d4bd',roughness:.8});
   // Line the cavity itself. Closed wall boxes left end caps on the facade,

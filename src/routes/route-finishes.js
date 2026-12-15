@@ -1,3 +1,4 @@
+import {validTextureAxes} from '../materials/texture-scale.js';
 import {SURFACES,applySurface} from '../materials/surfaces.js';
 import {hallwayPreset} from './hallway-presets.js';
 export const ROUTE_PARTS={deck:'Deck / steps',underbody:'Underbody',rails:'Handrails / parapets',posts:'Posts',arches:'Arches',walls:'Walls',ceiling:'Ceiling',details:'Corridor details',ribs:'Tantive ribs',roof:'Roof',cap:'Wall toppers',recesses:'Arch interiors'};
@@ -25,7 +26,7 @@ export function validateRouteFinishes(finishes){
  if(finishes===undefined)return;
  if(!finishes||typeof finishes!=='object'||Array.isArray(finishes))throw Error('Invalid route part finishes.');
  for(const [key,f] of Object.entries(finishes)){
- if(!Object.hasOwn(ROUTE_PARTS,key)||!f||typeof f!=='object'||Array.isArray(f)||f.color!==undefined&&!/^#[0-9a-f]{6}$/i.test(f.color)||f.surface!==undefined&&(!f.surface||!SURFACES.some(s=>s.id===f.surface.preset)||!Number.isFinite(f.surface.scale)||f.surface.scale<.1||f.surface.scale>8))throw Error('Invalid route part finish.');
+ if(!Object.hasOwn(ROUTE_PARTS,key)||!f||typeof f!=='object'||Array.isArray(f)||f.color!==undefined&&!/^#[0-9a-f]{6}$/i.test(f.color)||f.surface!==undefined&&(!f.surface||!SURFACES.some(s=>s.id===f.surface.preset)||!Number.isFinite(f.surface.scale)||f.surface.scale<.1||f.surface.scale>8||!validTextureAxes(f.surface)))throw Error('Invalid route part finish.');
  }
 }
 export function applyRouteFinishes(group,part){

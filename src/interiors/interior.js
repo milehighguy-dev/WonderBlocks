@@ -1,3 +1,4 @@
+import {surfaceSettings,validTextureAxes} from '../materials/texture-scale.js';
 import {buildBuildingStyle,validateBuildingStyle} from './building-style.js';
 import {validateBaseSlope} from '../parts/building-base.js';
 import {profileBuildingBase} from './wall-base-profile.js';
@@ -46,7 +47,7 @@ export function interiorFromShell(part){
  p.shell={width,height,depth,inset:Math.min(.4,(Math.min(width,depth)-2)/2),pattern:{mode:part.pattern?.mode||'fixed',texture:(part.pattern?.texture||[1,1,1]).map((v,i)=>v*((part.pattern?.mode||'fixed')==='fixed'?1:1/Math.abs(part.scale[i])))}};
  if(part.type==='block'&&part.parameters?.baseSlopeHeight&&part.parameters?.baseSlopeProjection)p.shell.baseSlope={height:part.parameters.baseSlopeHeight,projection:part.parameters.baseSlopeProjection};
  if(part.type==='block'&&part.parameters?.parapetHeight)p.shell.parapet={height:part.parameters.parapetHeight,thickness:part.parameters.parapetThickness??.3};
- p.height=clean(Math.min(DEFAULT_ROOM_HEIGHT,height-2*p.slab));p.finishes.outside={color:part.color,preset:part.surface?.preset||'plain',scale:part.surface?.scale||1};p.finishes.roof=structuredClone(p.finishes.outside);
+ p.height=clean(Math.min(DEFAULT_ROOM_HEIGHT,height-2*p.slab));p.finishes.outside={color:part.color,...surfaceSettings(part.surface)};p.finishes.roof=structuredClone(p.finishes.outside);
  if(part.type==='cor-roundtop-body')p.shell.points=beveledTowerFootprint().map(({x,z})=>({x:x*Math.abs(part.scale[0]),z:z*Math.abs(part.scale[2])}));
  else if(part.type!=='block'){const sides=part.type==='hex'?6:(part.parameters?.sides??24);p.shell.points=Array.from({length:sides},(_,i)=>({x:Math.sin(i*2*Math.PI/sides)*width/2,z:Math.cos(i*2*Math.PI/sides)*depth/2})).reverse();}
  const bounds=shellBounds(p);p.rooms=[{id:'room-1',x:bounds.minX,z:bounds.minZ,w:clean(bounds.maxX-bounds.minX),d:clean(bounds.maxZ-bounds.minZ)}];
@@ -95,7 +96,7 @@ export function validateInterior(p){
  validatePartitions(p);
  const walls=interiorWalls(p);for(const d of p.doors){const line=openingLine(d,walls),span=line&&wallSpan(walls,line.axis,line.line,d.offset);const sill=d.kind==='window'?(d.sill):0;if(!span||!range(d.width,.2,1000)||!range(d.height,d.kind==='window'?.2:1.8,100)||!range(sill,0,100)||!Number.isFinite(d.offset)||d.offset-d.width/2<span.start+p.thickness-1e-6||d.offset+d.width/2>span.end-p.thickness+1e-6||walls.filter(w=>w.axis===line.axis&&Math.abs(w.line-line.line)<1e-6&&w.end>d.offset-d.width/2&&w.start<d.offset+d.width/2).some(w=>sill+d.height>wallHeight(p,w)-.05)||d.kind!==undefined&&!['door','window'].includes(d.kind))throw Error('Opening must fit a continuous wall and stay below its top.');}
 
- for(const role of ['floor','wall','outside','ceiling','roof']){const f=p.finishes?.[role];if(!f||!/^#[\da-f]{6}$/i.test(f.color)||!SURFACES.some(s=>s.id===f.preset)||!range(f.scale,.1,8))throw Error('Invalid interior finish.');}
+ for(const role of ['floor','wall','outside','ceiling','roof']){const f=p.finishes?.[role];if(!f||!/^#[\da-f]{6}$/i.test(f.color)||!SURFACES.some(s=>s.id===f.preset)||!range(f.scale,.1,8)||!validTextureAxes(f))throw Error('Invalid interior finish.');}
  if(p.storeys!==undefined||p.stairs!==undefined)validateStoreys(p);
  return p;
 }
@@ -104,7 +105,7 @@ export function buildInterior(group,part){
  if(part.interior.buildingStyle){buildBuildingStyle(group,part);return;}
  const shell=part.interior.shell;
  if(shell?.baseSlope)profileBuildingBase(group,part,shell.baseSlope);
- if(shell?.parapet?.height){const finish=part.interior.finishes.roof,material=new THREE.MeshStandardMaterial({color:finish.color,roughness:.8});material.userData.interiorRole='roof';buildRoofParapet(group,material,{...shell,scale:part.scale},shell.parapet);applySurface(group,material,{...part,pattern:shell.pattern,surface:{preset:finish.preset,scale:finish.scale}});}
+ if(shell?.parapet?.height){const finish=part.interior.finishes.roof,material=new THREE.MeshStandardMaterial({color:finish.color,roughness:.8});material.userData.interiorRole='roof';buildRoofParapet(group,material,{...shell,scale:part.scale},shell.parapet);applySurface(group,material,{...part,pattern:shell.pattern,surface:surfaceSettings(finish)});}
 }
 export function buildInteriorLevel(group,part,options={}){if(options.flushBase||part.interior.partitions?.length||part.interior.rooms.some(r=>r.points)||part.interior.shell?.points||options.boundaryPoints){if(!options.validated)validateInterior(part.interior);return buildPolygonInterior(group,part,options);}
  const p=options.validated?part.interior:validateInterior(part.interior),finishes=p.finishes,mats=Object.fromEntries(Object.entries(finishes).map(([k,f])=>[k,new THREE.MeshStandardMaterial({color:f.color,roughness:.8})]));
@@ -150,7 +151,7 @@ export function buildInteriorLevel(group,part,options={}){if(options.flushBase||
   });
   for(const [a,b,c,d] of rects){const points=[[a,b],[c,b],[c,d],[a,d]].map(([x,y])=>{const p=[0,0,0];p[axis]=plane;p[u]=x;p[v]=y;return new THREE.Vector3(...p);});const n=new THREE.Vector3();n.setComponent(axis,sign);if(points[1].clone().sub(points[0]).cross(points[2].clone().sub(points[0])).dot(n)<0)points.reverse();const vertices=[0,1,2,0,2,3].flatMap(i=>points[i].toArray()),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Array.from({length:6},()=>n.toArray()).flat(),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(12),2));const center=points.reduce((sum,p)=>sum.add(p),new THREE.Vector3()).multiplyScalar(.25),role=face===wall.exterior?'outside':axis===wall.wallAxis?wallFinishAt(p,center,floorY):'wall';const m=new THREE.Mesh(g,mats[role]);m.userData.structuralVolume=boxVolume(...wall.max.map((v,i)=>v-wall.min[i]),wall.max.map((v,i)=>(v+wall.min[i])/2));m.userData.interiorHull=!!wall.shell;m.userData.interiorCeiling=!!wall.ceiling;m.castShadow=m.receiveShadow=true;group.add(m);}
  }));
- for(const [role,mat] of Object.entries(mats))applySurface(group,mat,{...part,surfaceOffset:[0,options.textureElevation??0,0],...(role==='outside'&&p.shell?.pattern?{pattern:p.shell.pattern}:{}),surface:{preset:finishes[role].preset,scale:finishes[role].scale}});
+ for(const [role,mat] of Object.entries(mats))applySurface(group,mat,{...part,surfaceOffset:[0,options.textureElevation??0,0],...(role==='outside'&&p.shell?.pattern?{pattern:p.shell.pattern}:{}),surface:surfaceSettings(finishes[role])});
 }
 export function cutawayInterior(root,on){root.traverse(m=>{if(m.userData.interiorCeiling)m.visible=!on;});}
 

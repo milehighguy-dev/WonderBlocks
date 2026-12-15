@@ -28,6 +28,12 @@ try{
  const outline=page.locator('#scene-outline');
  async function waitForSceneReady(){await page.waitForFunction(()=>!document.getElementById('scene-loading')?.open,null,{timeout:90000});}
  await waitForSceneReady();
+ await check('drawing tools explain their placement gesture on the library cards',async()=>{
+  await page.locator('#categories').getByRole('button',{name:'Interactive',exact:true}).click();
+  for(const name of ['Highway','Wall / fence','Route'])assert.equal(await page.getByRole('button',{name:'Place '+name,exact:true}).locator('.part-placement-hint').textContent(),'Click and drag');
+  for(const name of ['Platform','Room'])assert.equal(await page.getByRole('button',{name:'Place '+name,exact:true}).locator('.part-placement-hint').count(),0);
+  await page.locator('#parts').screenshot({path:path.join(artifacts,'drawing-tool-subtitles.png')});
+ });
  await check('View fog slider changes rendered fog, turns off, and survives framing without editing the project',async()=>{
   await page.evaluate(async()=>{const T=await import('/vendor/three.module.js'),original=T.Mesh.prototype.onBeforeRender;window.restoreFogRender=()=>{T.Mesh.prototype.onBeforeRender=original;};T.Mesh.prototype.onBeforeRender=function(renderer,scene,...args){if(renderer.domElement.parentElement?.id==='viewport')window.renderedFog=scene.fog?{near:scene.fog.near,far:scene.fog.far}:null;return original.call(this,renderer,scene,...args);};});
   try{

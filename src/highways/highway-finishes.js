@@ -1,9 +1,10 @@
+import {surfaceSettings,textureAxes,validTextureAxes} from '../materials/texture-scale.js';
 import {SURFACES,applySurface} from '../materials/surfaces.js';
 export const HIGHWAY_MATERIAL_PARTS={road:'Road surface',underside:'Bottom / sides',barriers:'Barriers / railings',supports:'Support pillars'};
 export const highwayMaterialPart=mesh=>mesh.userData.highwayComponent||mesh.material?.userData?.highwayComponent;
-export function readHighwayFinish(part,key){const f=part.highway.componentFinishes?.[key];return {color:f?.color||part.color,preset:f?.surface?.preset||part.surface?.preset||'plain',scale:f?.surface?.scale??part.surface?.scale??1};}
-export function editHighwayFinish(part,key,patch){for(const target of key==='all'?Object.keys(HIGHWAY_MATERIAL_PARTS):[key]){const next={...readHighwayFinish(part,target),...patch};part.highway.componentFinishes??={};part.highway.componentFinishes[target]={color:next.color,surface:{preset:next.preset,scale:next.scale}};}return true;}
-export function validateHighwayFinishes(part){const values=part.highway?.componentFinishes;if(values===undefined)return;if(!values||typeof values!=='object'||Array.isArray(values))throw Error('Invalid highway finishes.');for(const [key,f] of Object.entries(values))if(!Object.hasOwn(HIGHWAY_MATERIAL_PARTS,key)||!f||!/^#[0-9a-f]{6}$/i.test(f.color)||!SURFACES.some(s=>s.id===f.surface?.preset)||!Number.isFinite(f.surface?.scale)||f.surface.scale<.1||f.surface.scale>8)throw Error('Invalid highway finish.');}
+export function readHighwayFinish(part,key){const f=part.highway.componentFinishes?.[key];return {color:f?.color||part.color,preset:f?.surface?.preset||part.surface?.preset||'plain',scale:f?.surface?.scale??part.surface?.scale??1,...textureAxes(f?.surface??part.surface)};}
+export function editHighwayFinish(part,key,patch){for(const target of key==='all'?Object.keys(HIGHWAY_MATERIAL_PARTS):[key]){const next={...readHighwayFinish(part,target),...patch};part.highway.componentFinishes??={};part.highway.componentFinishes[target]={color:next.color,surface:surfaceSettings(next)};}return true;}
+export function validateHighwayFinishes(part){const values=part.highway?.componentFinishes;if(values===undefined)return;if(!values||typeof values!=='object'||Array.isArray(values))throw Error('Invalid highway finishes.');for(const [key,f] of Object.entries(values))if(!Object.hasOwn(HIGHWAY_MATERIAL_PARTS,key)||!f||!/^#[0-9a-f]{6}$/i.test(f.color)||!SURFACES.some(s=>s.id===f.surface?.preset)||!Number.isFinite(f.surface?.scale)||f.surface.scale<.1||f.surface.scale>8||!validTextureAxes(f.surface))throw Error('Invalid highway finish.');}
 export function applyHighwayFinishes(group,part){
  const materials=new Map(),originals=new Set(group.children.filter(m=>m.isMesh).map(m=>m.material));
  for(const mesh of [...group.children]){
@@ -22,5 +23,5 @@ export function applyHighwayFinishes(group,part){
  for(const mesh of group.children){if(!mesh.isMesh)continue;const key=mesh.userData.highwayComponent;if(!materials.has(key)){const material=mesh.material.clone(),finish=readHighwayFinish(part,key);material.userData.highwayComponent=key;material.color.set(finish.color);materials.set(key,{material,finish});}mesh.material=materials.get(key).material;}
  group.children.sort((a,b)=>Object.keys(HIGHWAY_MATERIAL_PARTS).indexOf(a.userData.highwayComponent)-Object.keys(HIGHWAY_MATERIAL_PARTS).indexOf(b.userData.highwayComponent));
  for(const material of originals)material.dispose();
- for(const {material,finish} of materials.values())applySurface(group,material,{...part,surface:{preset:finish.preset,scale:finish.scale}});
+ for(const {material,finish} of materials.values())applySurface(group,material,{...part,surface:surfaceSettings(finish)});
 }

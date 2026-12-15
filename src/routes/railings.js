@@ -1,3 +1,4 @@
+import {validTextureAxes} from '../materials/texture-scale.js';
 import {buildBespinArches} from './bespin-arches.js';
 import {angledTurn,angledLanding,angledFootprint} from './angled-landing.js';
 import {junctionHoles} from './route-junctions.js';
@@ -13,7 +14,7 @@ export function validateRailing(value){
  if(r.style==='yavin-aqueduct'){if(r.enclosed!==undefined&&typeof r.enclosed!=='boolean')throw Error('Invalid aqueduct section.');if(r.enclosed&&r.height<2.4)throw Error('Enclosed aqueduct passages need at least 2.4 metres of headroom.');}
  if(r.style==='yavin-stepped'&&r.height<1.8)throw Error('Yavin screen walls need at least 1.8 m of height for their openings.');
  for(const [key,min,max] of [['archWidth',.2,4],['archHeight',.3,3],['recessDepth',.01,.4]])if(r[key]!==undefined&&(!Number.isFinite(r[key])||r[key]<min||r[key]>max))throw Error('Invalid wall '+key+'.');
- if(!r.surface||!SURFACES.some(s=>s.id===r.surface.preset)||!Number.isFinite(r.surface.scale)||r.surface.scale<.1||r.surface.scale>8)throw Error('Invalid railing texture.');
+ if(!r.surface||!SURFACES.some(s=>s.id===r.surface.preset)||!Number.isFinite(r.surface.scale)||r.surface.scale<.1||r.surface.scale>8||!validTextureAxes(r.surface))throw Error('Invalid railing texture.');
 }
 // Boundary intervals leave the incoming and outgoing walking openings unobstructed.
 export function landingRailEdges(route,l,index){

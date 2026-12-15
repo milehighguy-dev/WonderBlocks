@@ -2,6 +2,13 @@
 
 **Audience:** Users.
 
+## 1.0.13
+
+- Added independent U and V texture scales beside Overall, with a Reset button for both axes.
+- Texture axis settings save with projects, support Undo/Redo, and carry through material editing and SWBF2 exports.
+- The selected room's width and depth appear beside the Floor dropdown during interior editing and update with selection and resizing.
+- Highway, Wall / fence, and Route library cards show a Click and drag subtitle.
+
 ## 1.0.12
 
 - Interior stairs show a basic stair preview at the pointer; click to place, with optional dragging and keyboard rotation.

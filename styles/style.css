@@ -87,3 +87,7 @@
 .interior-finish button{grid-column:1 / -1;justify-self:end}
 
 .collision-legend{position:absolute;left:16px;bottom:48px;padding:6px 10px;border-radius:6px;background:#15252de8;color:#68c7dd;pointer-events:none;font-size:12px;display:flex;gap:14px}.collision-legend[hidden]{display:none}.collision-legend strong{color:#e1ece8;font-weight:600}.collision-legend span+span{color:#f3ba61}
+
+.texture-scale-group{margin-bottom:18px}.texture-scale-heading{font-size:11px;color:#9eb4be;margin-bottom:7px}.texture-scale-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:6px;align-items:end}.texture-scale-group .texture-scale-controls .field{min-width:0;margin:0}.texture-scale-controls input{width:100%;min-width:0;padding:7px 4px;font-size:11px}
+
+.texture-scale-controls .texture-scale-reset{font-size:10px;padding:7px 5px;min-height:29px;margin:0}

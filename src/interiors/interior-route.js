@@ -1,3 +1,4 @@
+import {surfaceSettings} from '../materials/texture-scale.js';
 import {interiorWalls,validateInterior} from './interior.js';
 import * as T from '../../vendor/three.module.js';
 import {partMatrix} from './entrances.js';
@@ -7,7 +8,7 @@ import {inside,pointsOf,wallBasis,wallPoint} from './polygon-plan.js';
 export function interiorRouteSeed(part,fromId,point,existing){
  const levels=levelsOf(part.interior),index=levels.findIndex(l=>l.id===fromId),from=levels[index],to=levels[index+1]||roofLevel(part.interior);if(!from||!to)throw Error('Add a floor above this level first.');
  let start={x:point.x,z:point.z},wallYaw=0;if(!existing){let nearest;for(const w of interiorWalls(from.plan)){const b=wallBasis(w),a=wallPoint(w,w.start),along=(point.x-a.x)*b.tx+(point.z-a.z)*b.tz,distance=(point.x-a.x)*b.nx+(point.z-a.z)*b.nz;if(along<0||along>w.end-w.start||Math.abs(distance)>1.1)continue;if(!nearest||Math.abs(distance)<Math.abs(nearest.distance))nearest={b,a,distance};}if(nearest){const {b,a,distance}=nearest,sign=distance<0?-1:1,target=sign*(defaultRoute({width:1.5}).width/2+from.plan.thickness/2+.1);start={x:point.x+b.nx*(target-distance),z:point.z+b.nz*(target-distance)};wallYaw=Math.atan2(b.tx,b.tz);}}const s=existing,route=s?stairConnection(part.interior,s).route:defaultRoute({width:1.5}),yaw=s?stairConnection(part.interior,s).yaw:wallYaw,local=new T.Vector3(s?.x??start.x,from.elevation+(part.interior.shell?part.interior.slab:0),s?.z??start.z),matrix=partMatrix(part),position=local.applyMatrix4(matrix);
- return {id:crypto.randomUUID(),type:'stair-route',name:'Interior stairs',position:position.toArray(),rotation:[0,part.rotation[1]+yaw,0],scale:[...part.scale],color:part.interior.finishes.floor.color,surface:{preset:part.interior.finishes.floor.preset,scale:part.interior.finishes.floor.scale},route};
+ return {id:crypto.randomUUID(),type:'stair-route',name:'Interior stairs',position:position.toArray(),rotation:[0,part.rotation[1]+yaw,0],scale:[...part.scale],color:part.interior.finishes.floor.color,surface:surfaceSettings(part.interior.finishes.floor),route};
 }
 export function interiorRouteStair(part,fromId,routePart,id=crypto.randomUUID()){
  const levels=levelsOf(part.interior),index=levels.findIndex(l=>l.id===fromId),from=levels[index],to=levels[index+1]||roofLevel(part.interior);if(!from||!to)throw Error('Choose a floor with another floor above it.');const local=new T.Vector3(...routePart.position).applyMatrix4(partMatrix(part).invert());validateRoute(routePart.route);
